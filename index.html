@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Animated Ring Logo — Lumen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="stage" id="stage">
+    <div class="glow" id="glow"></div>
+
+    <div class="lockup" id="lockup" role="img" aria-label="Lumen">
+      <svg class="mark" id="markSvg" viewBox="-100 -100 200 200" aria-hidden="true">
+        <defs>
+          <!-- Outer translucent frosted ring gradient (teal -> blue -> silver) -->
+          <linearGradient id="outerRingGrad" x1="-90" y1="-90" x2="90" y2="90" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6ee7d2" stop-opacity="0.78"/>
+            <stop offset="52%" stop-color="#8cb4ff" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.85"/>
+          </linearGradient>
+
+          <!-- Inner metallic frame gradient -->
+          <linearGradient id="metalGrad" x1="-65" y1="-65" x2="65" y2="65" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="35%" stop-color="#cbd5e1"/>
+            <stop offset="70%" stop-color="#64748b"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </linearGradient>
+
+          <!-- Central 3D sphere shading -->
+          <radialGradient id="sphereGrad" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="35%" stop-color="#cbd5e1"/>
+            <stop offset="75%" stop-color="#475569"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </radialGradient>
+
+          <!-- Sweeping light sheen -->
+          <linearGradient id="sheenGrad" x1="-260" y1="-100" x2="-120" y2="100" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="45%" stop-color="#ffffff" stop-opacity="0.9"/>
+            <stop offset="55%" stop-color="#ffffff" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </linearGradient>
+
+          <!-- Interlocking double-stroke rounded squares + diamond -->
+          <g id="interlockShapes" fill="none" stroke-linejoin="round" stroke-linecap="round">
+            <g id="sqGroup">
+              <rect x="-36" y="-36" width="72" height="72" rx="14" stroke-width="4.2" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+              <rect x="-27" y="-27" width="54" height="54" rx="10" stroke-width="3.2" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+            </g>
+            <g id="dmGroup" transform="rotate(45)">
+              <rect x="-36" y="-36" width="72" height="72" rx="14" stroke-width="4.2" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+              <rect x="-27" y="-27" width="54" height="54" rx="10" stroke-width="3.2" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+            </g>
+          </g>
+        </defs>
+
+        <g id="mk">
+          <!-- Subtle ripple wave -->
+          <circle id="wave" r="62" fill="none" stroke="url(#outerRingGrad)" stroke-width="2" opacity="0"/>
+
+          <!-- Outer frosted ring -->
+          <circle id="outerRing" r="78" fill="none" stroke="url(#outerRingGrad)" stroke-width="18" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+
+          <!-- Inner metallic bezel ring -->
+          <circle id="innerRing" r="56" fill="none" stroke="url(#metalGrad)" stroke-width="5.5" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+
+          <!-- Interlocking geometric emblem -->
+          <use id="emblemMetal" href="#interlockShapes" stroke="url(#metalGrad)"/>
+          <use id="emblemSheen" href="#interlockShapes" stroke="url(#sheenGrad)" opacity="0"/>
+
+          <!-- Center sphere -->
+          <circle id="coreSphere" r="11" fill="url(#sphereGrad)"/>
+        </g>
+      </svg>
+
+      <div class="word" id="word" aria-hidden="true">
+        <span class="ch">l</span><span class="ch">u</span><span class="ch">m</span><span class="ch">e</span><span class="ch">n</span>
+      </div>
+    </div>
+
+    <div class="meta" id="meta">
+      <div class="rule" id="rule"></div>
+      <div class="tag" id="tag">Light, in motion.</div>
+    </div>
+
+    <button id="replay" type="button">Replay</button>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script>
+    (function () {
+      let tl;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const $ = (selector) => document.querySelector(selector);
+
+      function build(forcePlay = false) {
+        if (tl) tl.kill();
+
+        const word = $("#word");
+        const drawStrokes = "#outerRing, #innerRing, #sqGroup rect, #dmGroup rect";
+
+        gsap.set("#lockup, #meta, #mk, #glow, #sqGroup, #dmGroup, #coreSphere, #wave, #emblemSheen, #rule, #tag, .ch", {
+          clearProps: "all"
+        });
+        gsap.set(drawStrokes, { strokeDasharray: 1, strokeDashoffset: 1 });
+        gsap.set("#sheenGrad", { attr: { x1: -260, x2: -120 } });
+
+        const W = Math.ceil(word.getBoundingClientRect().width) + 4;
+        const gap = Math.round(Math.max(16, parseFloat(getComputedStyle(word).fontSize) * 0.28));
+
+        tl = gsap.timeline({
+          repeat: reduceMotion && !forcePlay ? 0 : -1,
+          repeatDelay: 0.6,
+          defaults: { ease: "expo.out" }
+        });
+
+        tl.set("#lockup, #meta", { autoAlpha: 1, scale: 1, filter: "blur(0px)" }, 0)
+          .set("#emblemSheen", { opacity: 0 }, 0)
+          .set("#sheenGrad", { attr: { x1: -260, x2: -120 } }, 0);
+
+        /* 1. Outer & inner rings + interlocking emblem draw in */
+        tl.fromTo("#mk", { rotation: -24, svgOrigin: "0 0" }, { rotation: 0, svgOrigin: "0 0", duration: 2.1 }, 0.1)
+          .fromTo("#glow", { opacity: 0, scale: 0.65 }, { opacity: 1, scale: 1, duration: 2.0 }, 0.25)
+          .to("#outerRing", { strokeDashoffset: 0, duration: 1.5, ease: "power3.inOut" }, 0.15)
+          .to("#innerRing", { strokeDashoffset: 0, duration: 1.35, ease: "power3.inOut" }, 0.35)
+          .to("#sqGroup rect", { strokeDashoffset: 0, duration: 1.25, stagger: 0.08, ease: "power3.inOut" }, 0.5)
+          .to("#dmGroup rect", { strokeDashoffset: 0, duration: 1.25, stagger: 0.08, ease: "power3.inOut" }, 0.7)
+          .fromTo("#sqGroup", { rotation: -65, svgOrigin: "0 0" }, { rotation: 0, svgOrigin: "0 0", duration: 1.9 }, 0.5)
+          .fromTo("#dmGroup", { rotation: 65, svgOrigin: "0 0" }, { rotation: 0, svgOrigin: "0 0", duration: 1.9 }, 0.7)
+
+        /* 2. Center sphere pops in with subtle ripple */
+          .fromTo("#coreSphere", { scale: 0, svgOrigin: "0 0" }, { scale: 1, svgOrigin: "0 0", duration: 0.95, ease: "back.out(3)" }, 1.15)
+          .fromTo("#wave", { scale: 0.6, opacity: 0.75, svgOrigin: "0 0" }, { scale: 1.55, opacity: 0, svgOrigin: "0 0", duration: 1.4, ease: "power2.out" }, 1.15)
+
+        /* 3. Wordmark unfolds beside the ring */
+          .fromTo(word, { width: 0, marginLeft: 0 }, { width: W, marginLeft: gap, duration: 1.35, ease: "expo.inOut" }, 1.55)
+          .fromTo(".ch", { yPercent: 118, rotate: 8, transformOrigin: "0% 100%" }, { yPercent: 0, rotate: 0, duration: 1.15, stagger: 0.07 }, 1.8)
+
+        /* 4. Light sheen passes over the interlocking metal strokes */
+          .set("#emblemSheen", { opacity: 1 }, 2.45)
+          .to("#sheenGrad", { attr: { x1: 120, x2: 260 }, duration: 1.25, ease: "power2.inOut" }, 2.45)
+          .set("#emblemSheen", { opacity: 0 }, 3.7)
+
+        /* 5. Accent rule & tagline */
+          .fromTo("#rule", { scaleX: 0 }, { scaleX: 1, duration: 1.25 }, 2.45)
+          .fromTo("#tag", { autoAlpha: 0, y: 10, letterSpacing: "0.26em" }, { autoAlpha: 1, y: 0, letterSpacing: "0.04em", duration: 1.35 }, 2.65)
+          .addLabel("hold", 4.2);
+
+        /* 6. Loop exit */
+        if (!reduceMotion || forcePlay) {
+          tl.to("#lockup, #meta", {
+            autoAlpha: 0,
+            scale: 0.965,
+            filter: "blur(10px)",
+            duration: 0.8,
+            ease: "power3.in",
+            transformOrigin: "50% 50%"
+          }, 6.1);
+        }
+
+        if (reduceMotion && !forcePlay) {
+          tl.seek("hold").pause();
+        }
+      }
+
+      const fontReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      fontReady.then(() => build(false));
+
+      let resizeTimer;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => build(false), 250);
+      });
+
+      $("#replay").addEventListener("click", () => {
+        if (reduceMotion) {
+          build(true);
+        } else if (tl) {
+          tl.restart();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
